@@ -4,12 +4,13 @@ name: Pyrefly compatibility
 #   - `compat`: every supported Pyrefly version (pinned minus denylisted, from subsystems.py) on
 #     this repo's Pants;
 #   - `compat-pants`: the default Pyrefly version on every supported Pants minor (latest stable
-#     patch of each);
+#     patch of each), plus the next minor's latest prerelease, which may fail without failing
+#     the workflow;
 #   - `compat-python39`: the default Pyrefly version on this repo's Pants, checking a project
 #     constrained to `CPython==3.9.*`;
 #   - `compat-python315`: the same, for a project constrained to `CPython==3.15.*`.
 # It gates releases: release.yml calls this workflow and the PyPI publish job needs it, so every
-# job must pass. It also runs on demand. Deliberately not run on pull requests or on a
+# job except the Pants prerelease must pass. It also runs on demand. Deliberately not run on pull requests or on a
 # schedule.
 on:
   workflow_dispatch:
@@ -67,11 +68,19 @@ jobs:
     name: compat (Pants ${{ matrix.pants-version }}, Pyrefly ${{ needs.versions.outputs.default }})
     needs: versions
     runs-on: ubuntu-latest
+    # A failing prerelease shows as a failed job but doesn't fail the workflow, so it never blocks a
+    # release; supported (stable) Pants minors still must pass.
+    continue-on-error: ${{ matrix.prerelease == true }}
     strategy:
       fail-fast: false
       matrix:
         # Latest stable patch of every supported Pants minor (2.27-2.33).
         pants-version: ["2.27.1", "2.28.1", "2.29.1", "2.30.2", "2.31.0", "2.32.2", "2.33.2"]
+        # The next Pants minor's latest prerelease, for early warning. When it goes stable, move it
+        # into `pants-version` above (and the ci.yml smoke matrix and README support table).
+        include:
+          - pants-version: "2.34.0rc0"
+            prerelease: true
     steps:
       - uses: actions/checkout@v7
 
