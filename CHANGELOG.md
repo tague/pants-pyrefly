@@ -3,6 +3,14 @@
 All notable changes to `pants-pyrefly` are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **The default pinned Pyrefly is now 1.5.1** (was 1.5.0); 1.5.0 stays pinned. 1.5.1 fixes a
+  narrowing regression in 1.5.0: an `or` of two type guards dropped the narrowed type when the
+  guarded type matches every class, giving false errors such as `missing-attribute` after
+  `if attrs.has(cls) or attr.has(cls):` (see the
+  [Pyrefly 1.5.1 release notes](https://github.com/facebook/pyrefly/releases/tag/1.5.1)).
+
 ## 1.2.1 (2026-11-23)
 
 Pins Pyrefly 1.5.0 and makes it the default. No plugin code changes: the goals, `[pyrefly]`
