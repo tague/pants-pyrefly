@@ -10,6 +10,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only, whatever the repository's default GITHUB_TOKEN permissions are. No job writes to the
+# repository; the pin check only reads public release data from the GitHub API.
+permissions:
+  contents: read
+
 # The repository's `main` ruleset requires these jobs by name: `lint / check / test / package` and
 # each `smoke (Pants X.Y.Z)`. When renaming a job or changing the smoke matrix, update the ruleset's
 # required status checks (Settings > Rules > Rulesets > main) to match. A required check that never
