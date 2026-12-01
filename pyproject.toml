@@ -12,7 +12,7 @@ per-file-target-version = { "pants-plugins/**" = "py311" }
 
 [tool.ruff.lint.isort]
 # Source roots (pants.toml `[source].root_patterns`), which Ruff cannot see on its own.
-known-first-party = ["pants_pyrefly", "generate_known_versions", "example"]
+known-first-party = ["pants_pyrefly", "generate_known_versions", "osv_inputs", "example"]
 
 [tool.ruff.lint]
 select = [

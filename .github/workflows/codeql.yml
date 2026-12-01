@@ -12,7 +12,7 @@ name: CodeQL
 # Security tab. For scheduled runs GitHub notifies the user who last changed the cron line below.
 #
 # Dependabot alerts (Actions versions) and secret scanning are repository settings and notify on
-# their own. Neither reads the Pants lockfiles.
+# their own. The OSV scan (osv.yml) covers the Pants lockfiles and the pinned Pyrefly releases.
 #
 # GitHub disables scheduled workflows in a public repository after 60 days without repository
 # activity. If that happens, re-enable it from the repository's Actions tab.
