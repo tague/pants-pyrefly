@@ -438,6 +438,19 @@ The [compatibility workflow](.github/workflows/compat.yml) runs the script in se
 It runs on demand and as a required step of the release workflow, so if any job fails, nothing is
 published. It does not run on pull requests.
 
+### Security scanning
+
+The [CodeQL workflow](.github/workflows/codeql.yml) scans the Python sources and the workflows
+every night (07:43 UTC), and on demand. Findings appear in the repository's
+[Security tab](https://github.com/tague/pants-pyrefly/security/code-scanning). The run fails while
+any CodeQL alert is open, so it keeps failing each night until every alert is fixed or dismissed
+there. It is CodeQL's advanced setup; leave the repository's CodeQL default setup off, or this
+workflow's uploads are rejected.
+
+Dependabot alerts (for the actions the workflows use) and secret scanning with push protection are
+on in the repository settings, and notify on their own. Nothing scans the Pants lockfiles or the
+pinned Pyrefly releases for advisories.
+
 ## Releasing
 
 Add a `## X.Y.Z (date)` section to the [CHANGELOG](CHANGELOG.md), then push a `vX.Y.Z` tag. The
