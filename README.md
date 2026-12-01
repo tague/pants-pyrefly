@@ -463,6 +463,10 @@ Once PyPI has the release, the workflow creates its
 the notes (`build-support/bin/release_notes.py` extracts it). A tag with no CHANGELOG section fails
 before anything is published.
 
+Only `v*` tags can deploy to the `pypi` environment, and a `v*` tag can't be moved or deleted once
+pushed (a repository ruleset; admins can bypass it). Releases are immutable, so fix a bad release
+with a new version rather than by re-tagging. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 ## License
 
 [Apache-2.0](LICENSE).

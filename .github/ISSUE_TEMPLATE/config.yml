@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Security vulnerability
+    url: https://github.com/tague/pants-pyrefly/security/advisories/new
+    about: Report it privately here, not in a public issue. See SECURITY.md.
   - name: Pyrefly type-checking bug
     url: https://github.com/facebook/pyrefly/issues
     about: A wrong or missing type error that Pyrefly also reports when run directly, outside Pants.
