@@ -10,6 +10,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The repository's `main` ruleset requires these jobs by name: `lint / check / test / package` and
+# each `smoke (Pants X.Y.Z)`. When renaming a job or changing the smoke matrix, update the ruleset's
+# required status checks (Settings > Rules > Rulesets > main) to match. A required check that never
+# reports blocks every pull request until an admin bypasses it.
 jobs:
   validate:
     name: lint / check / test / package
@@ -61,6 +65,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Each entry is a required status check in the `main` ruleset (see the top of this file).
         pants-version: ["2.27.1", "2.31.0", "2.32.2", "2.33.2"]
     steps:
       - uses: actions/checkout@v7
