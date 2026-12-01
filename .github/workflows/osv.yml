@@ -78,7 +78,10 @@ jobs:
         # `shell: bash` runs with `-eo pipefail`, so `status` is osv-scanner's exit status.
         shell: bash
         run: |
-          args=(--config osv-scanner.toml)
+          # --no-resolve: the inputs are already the exact, complete set of locked packages, so
+          # osv-scanner must not try to resolve their dependencies again (it would look for
+          # `pantsbuild-pants` on PyPI, where it is not published, and fail).
+          args=(--config osv-scanner.toml --no-resolve)
           for f in osv-inputs/requirements-*.txt; do
             args+=(--lockfile "requirements.txt:${f}")
           done
@@ -86,7 +89,7 @@ jobs:
           # (127 general, 128 no packages found). The second run renders the same results for the
           # job summary.
           status=0
-          osv-scanner scan source "${args[@]}" --format sarif --output osv-results.sarif || status=$?
+          osv-scanner scan source "${args[@]}" --format sarif --output-file osv-results.sarif || status=$?
           echo "sarif=$([ -s osv-results.sarif ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           osv-scanner scan source "${args[@]}" --format markdown > osv-results.md 2>/dev/null || true
           case "$status" in

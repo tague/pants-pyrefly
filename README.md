@@ -457,7 +457,7 @@ one `pyrefly==X` line per supported Pyrefly release. The run fails on any adviso
 [`osv-scanner.toml`](osv-scanner.toml), with the findings in the job summary; scheduled and manual
 runs also upload them to the Security tab. To accept an advisory that can't be fixed yet (for
 example, a version Pants itself pins), add an `[[IgnoredVulns]]` entry with its ID, a reason, and
-an `ignoreUntil` date. When that date passes, the advisory fails the run again, so re-check it:
+an `effectiveUntil` date. When that date passes, the advisory fails the run again, so re-check it:
 fix it if the fix is now reachable, or move the date. osv-scanner is pinned by version and sha256
 in the workflow; bump both by hand.
 
