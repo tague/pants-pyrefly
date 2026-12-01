@@ -911,10 +911,14 @@ def test_network_failure_after_retries_is_a_clean_error(
 
     monkeypatch.setattr(gkv, "_urlopen", fake_urlopen)
     path = _write_subsystems(tmp_path, _pins(_ALL_IN_RANGE))
-    line = _assert_clean_error(
-        capsys, gkv.main(["--subsystems", str(path), "--check"]), "failed after 3 attempts"
+    # The error names the request that failed, the first releases page. Spelled out rather than
+    # built from `gkv.RELEASES_API`, so a wrong host or path in that constant fails here.
+    _assert_clean_error(
+        capsys,
+        gkv.main(["--subsystems", str(path), "--check"]),
+        "GET https://api.github.com/repos/facebook/pyrefly/releases?per_page=100&page=1"
+        " failed after 3 attempts",
     )
-    assert "api.github.com" in line
 
 
 def test_non_json_api_response_is_a_clean_error(monkeypatch, tmp_path, capsys) -> None:
