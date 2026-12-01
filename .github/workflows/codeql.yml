@@ -1,0 +1,80 @@
+name: CodeQL
+
+# Nightly CodeQL scan of the Python sources and the workflows in .github/workflows. Findings go to
+# the repository's Security tab (code scanning), where they can be fixed or dismissed.
+#
+# This is CodeQL's "advanced setup" (a workflow) rather than the repository's "default setup",
+# because default setup only runs weekly. The two cannot both be on: if default setup is ever
+# enabled, this workflow's uploads are rejected.
+#
+# A failed run is the notification, as in upstream.yml. The last step fails while any CodeQL alert
+# is open, so the run keeps failing each night until every alert is fixed or dismissed in the
+# Security tab. For scheduled runs GitHub notifies the user who last changed the cron line below.
+#
+# Dependabot alerts (Actions versions) and secret scanning are repository settings and notify on
+# their own. Neither reads the Pants lockfiles.
+#
+# GitHub disables scheduled workflows in a public repository after 60 days without repository
+# activity. If that happens, re-enable it from the repository's Actions tab.
+on:
+  schedule:
+    # Daily at 07:43 UTC. Off the top of the hour, when GitHub's scheduler is busiest and scheduled
+    # runs are most often delayed or dropped.
+    - cron: "43 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Upload results to code scanning, and read open alerts back in the last step.
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # Neither language needs a build: CodeQL extracts Python and workflow YAML from source.
+        language: [python, actions]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - id: analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+      # Code scanning closes an alert once a later scan on the default branch no longer finds it, so
+      # the count read after this run's upload is current.
+      - name: Fail on open alerts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          open="$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/code-scanning/alerts?state=open&tool_name=CodeQL&ref=${GITHUB_REF}&per_page=100" \
+            --jq ".[] | select(.most_recent_instance.category == \"/language:${LANGUAGE}\") | \"\(.number)\t\(.rule.security_severity_level // .rule.severity)\t\(.rule.id)\t\(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)\"")"
+          if [ -z "$open" ]; then
+            echo "No open CodeQL alerts for ${LANGUAGE}." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "### Open CodeQL alerts (${LANGUAGE})"
+            echo
+            echo "Fix or dismiss each in the Security tab: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/security/code-scanning"
+            echo
+            echo '```'
+            echo "$open"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::$(echo "$open" | wc -l | tr -d ' ') open CodeQL alert(s) for ${LANGUAGE}; see the job summary."
+          exit 1
