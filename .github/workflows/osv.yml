@@ -1,0 +1,119 @@
+name: OSV scan
+
+# Nightly scan of this repo's locked Python dependencies and the Pyrefly releases the plugin pins,
+# against the OSV vulnerability database, with Google's open-source osv-scanner.
+#
+# osv-scanner cannot read Pants (pex) lockfiles, so build-support/bin/osv_inputs.py first flattens
+# every build-support/lockfiles/*.lock into exact `name==version` requirements files, and writes
+# one more with a `pyrefly==X` line per supported Pyrefly release. Those binaries are the part users
+# actually run; the lockfiles are dev/CI only (the published wheel has no dependencies).
+#
+# Accepted advisories live in osv-scanner.toml, each with a reason and an expiry date.
+#
+# A failed run is the notification, as in upstream.yml: the run fails on any advisory not accepted
+# there, with the findings in the job summary. Scheduled and manual runs also upload the results to
+# the Security tab (code scanning). For scheduled runs GitHub notifies the user who last changed the
+# cron line below. Pull requests that change a lockfile, the Pyrefly pins, or the scan itself run it
+# too, without the upload.
+#
+# GitHub disables scheduled workflows in a public repository after 60 days without repository
+# activity. If that happens, re-enable it from the repository's Actions tab.
+on:
+  schedule:
+    # Daily at 08:13 UTC. Off the top of the hour, when GitHub's scheduler is busiest and scheduled
+    # runs are most often delayed or dropped.
+    - cron: "13 8 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - build-support/lockfiles/**
+      - pants-plugins/pants_pyrefly/subsystems.py
+      - build-support/bin/osv_inputs.py
+      - build-support/bin/generate_known_versions.py
+      - osv-scanner.toml
+      - .github/workflows/osv.yml
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: scan dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Upload results to code scanning.
+      security-events: write
+    env:
+      # Bump by hand (Dependabot cannot): the digest is the `osv-scanner_linux_amd64` line of the
+      # release's `osv-scanner_SHA256SUMS` asset.
+      OSV_SCANNER_VERSION: "2.7.1"
+      OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+    steps:
+      - uses: actions/checkout@v7
+
+      # The inputs script is pure stdlib; no Pants needed.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install osv-scanner
+        run: |
+          bin="${RUNNER_TEMP}/osv-bin"
+          mkdir -p "$bin"
+          curl -fsSL -o "${bin}/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  ${bin}/osv-scanner" | sha256sum --check --strict
+          chmod +x "${bin}/osv-scanner"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      # Written inside the workspace so the SARIF results point at repo-relative paths (named after
+      # the resolve, e.g. osv-inputs/requirements-pants-plugins.txt).
+      - name: Write scan inputs
+        run: python3 build-support/bin/osv_inputs.py osv-inputs
+
+      - id: scan
+        name: Scan
+        # `shell: bash` runs with `-eo pipefail`, so `status` is osv-scanner's exit status.
+        shell: bash
+        run: |
+          args=(--config osv-scanner.toml)
+          for f in osv-inputs/requirements-*.txt; do
+            args+=(--lockfile "requirements.txt:${f}")
+          done
+          # osv-scanner exits 0 when clean, 1 when it found advisories, and anything else on an error
+          # (127 general, 128 no packages found). The second run renders the same results for the
+          # job summary.
+          status=0
+          osv-scanner scan source "${args[@]}" --format sarif --output osv-results.sarif || status=$?
+          echo "sarif=$([ -s osv-results.sarif ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          osv-scanner scan source "${args[@]}" --format markdown > osv-results.md 2>/dev/null || true
+          case "$status" in
+            0)
+              echo "No unaccepted advisories (accepted ones are in osv-scanner.toml)." \
+                >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            1)
+              {
+                echo "### OSV scan found advisories"
+                echo
+                echo "Update the lockfile or Pyrefly pin, or accept the advisory in"
+                echo "osv-scanner.toml with a reason and an expiry date."
+                echo
+                cat osv-results.md
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::OSV scan found advisories; see the job summary."
+              ;;
+            *)
+              echo "::error::osv-scanner failed with exit status ${status}; see the log above."
+              ;;
+          esac
+          exit "$status"
+
+      - name: Upload results to code scanning
+        if: always() && github.event_name != 'pull_request' && steps.scan.outputs.sarif == 'true'
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: osv-results.sarif
+          category: osv-scanner

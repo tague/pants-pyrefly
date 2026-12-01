@@ -1,0 +1,35 @@
+# Advisories the OSV scan (.github/workflows/osv.yml) accepts. osv-scanner reads this file with
+# `--config`; a listed ID (and its aliases, listed too to be explicit) is left out of the report and
+# the Security tab, and does not fail the run.
+#
+# Every entry needs a reason and an `ignoreUntil` date. When the date passes, the advisory is
+# reported again and the run fails, so each exemption gets re-checked instead of lasting forever.
+# Re-check means: is the fix reachable yet (usually, does a newer Pants allow it)? If so, update the
+# lockfile and delete the entry; if not, move the date forward.
+
+# opentelemetry-api 1.41.0, in the `pants-plugins` resolve only. `pantsbuild.pants` 2.33 pins
+# `opentelemetry-api==1.41.0` exactly, so the fixed releases can't be locked alongside it. That
+# resolve exists to develop and test the plugin; the published wheel has no dependencies, and users
+# run whatever Pants (and OpenTelemetry) they install themselves.
+[[IgnoredVulns]]
+id = "GHSA-xcq7-p3pf-p88h"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "opentelemetry-api 1.41.0 (unbounded tracestate parsing, fixed in 1.45.1) is pinned exactly by pantsbuild.pants 2.33; dev/CI-only resolve, not in the published wheel."
+
+[[IgnoredVulns]]
+id = "GHSA-mf5v-w3w3-f6cg"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "opentelemetry-api 1.41.0 (quadratic-time traceparent parsing, fixed in 1.45.2) is pinned exactly by pantsbuild.pants 2.33; dev/CI-only resolve, not in the published wheel."
+
+# pytest 8.4.2, in the `pants-plugins` resolve only. `pantsbuild.pants.testutil` 2.33 requires
+# `pytest<9`, and the fix is in 9.0.3. The plugin's tests use `pants.testutil`, so it can't be
+# dropped. Only this repo's own test runs use it.
+[[IgnoredVulns]]
+id = "GHSA-6w46-j5rx-g56g"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "pytest 8.4.2 (tmpdir handling, fixed in 9.0.3) is capped below 9 by pantsbuild.pants.testutil 2.33; dev/CI-only resolve, not in the published wheel."
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-1845"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "Alias of GHSA-6w46-j5rx-g56g (pytest 8.4.2); same justification."

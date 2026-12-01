@@ -447,9 +447,22 @@ any CodeQL alert is open, so it keeps failing each night until every alert is fi
 there. It is CodeQL's advanced setup; leave the repository's CodeQL default setup off, or this
 workflow's uploads are rejected.
 
+The [OSV workflow](.github/workflows/osv.yml) checks the locked dependencies and the pinned Pyrefly
+releases against the [OSV](https://osv.dev/) vulnerability database every night (08:13 UTC), on
+demand, and on pull requests that change a lockfile, the Pyrefly pins, or the scan. It uses
+[osv-scanner](https://github.com/google/osv-scanner), which cannot read Pants lockfiles, so
+`build-support/bin/osv_inputs.py OUT_DIR` first flattens every `build-support/lockfiles/*.lock`
+into a `requirements-<resolve>.txt` of exact pins, and writes a `requirements-pyrefly.txt` with
+one `pyrefly==X` line per supported Pyrefly release. The run fails on any advisory not accepted in
+[`osv-scanner.toml`](osv-scanner.toml), with the findings in the job summary; scheduled and manual
+runs also upload them to the Security tab. To accept an advisory that can't be fixed yet (for
+example, a version Pants itself pins), add an `[[IgnoredVulns]]` entry with its ID, a reason, and
+an `ignoreUntil` date. When that date passes, the advisory fails the run again, so re-check it:
+fix it if the fix is now reachable, or move the date. osv-scanner is pinned by version and sha256
+in the workflow; bump both by hand.
+
 Dependabot alerts (for the actions the workflows use) and secret scanning with push protection are
-on in the repository settings, and notify on their own. Nothing scans the Pants lockfiles or the
-pinned Pyrefly releases for advisories.
+on in the repository settings, and notify on their own.
 
 ## Releasing
 
