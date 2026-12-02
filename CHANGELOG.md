@@ -3,7 +3,11 @@
 All notable changes to `pants-pyrefly` are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.2.2 (2026-12-02)
+
+Makes Pyrefly 1.5.1 the default. No plugin code changes: the goals, `[pyrefly]` options, and
+`skip_pyrefly` field behave as before. Every version pinned in 1.2.1 is still pinned; to stay on
+the old default, set `[pyrefly].version = "1.5.0"`.
 
 - **The default pinned Pyrefly is now 1.5.1** (was 1.5.0); 1.5.0 stays pinned. 1.5.1 fixes a
   narrowing regression in 1.5.0: an `or` of two type guards dropped the narrowed type when the
