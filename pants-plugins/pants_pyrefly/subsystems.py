@@ -53,7 +53,7 @@ class Pyrefly(TemplatedExternalTool):
         """
     )
 
-    default_version = "1.5.1"
+    default_version = "1.5.2"
     default_url_template = (
         "https://github.com/facebook/pyrefly/releases/download/{version}/pyrefly-{platform}.tar.gz"
     )
@@ -66,6 +66,10 @@ class Pyrefly(TemplatedExternalTool):
         "linux_x86_64": "linux-x86_64-musl",
     }
     default_known_versions = [
+        "1.5.2|macos_arm64|43052b41c9f4d3e13fd8b4750bb5cbe5cf2d232c90769d56eb427f3e0890379a|15545889",
+        "1.5.2|macos_x86_64|e8d62e3eda36488d43f1a6007a13ba57dc36c7625d6749b9ea9e658b57508948|16258221",
+        "1.5.2|linux_arm64|1a83abf396b9109378a1884714bdd8c8be4136cae7c96ad3f714307023552a3d|16138324",
+        "1.5.2|linux_x86_64|899c002d068fdc7eea08ce8b376d842068636069dc8b9d5f0658290bbb800333|17451881",
         "1.5.1|macos_arm64|a4238a2a1585007b2774bda4d61dc34d450e071ecaf7d402c5afd85c11e20c39|15633911",
         "1.5.1|macos_x86_64|2d9f70e83794fad2d727a530c6e280dc4679401e814dc2b38ae73b85d085f85b|16523671",
         "1.5.1|linux_arm64|c904fff99be18d83828173330b4b43e84191a7d6421f1037f9c4637360e4f91b|16136728",

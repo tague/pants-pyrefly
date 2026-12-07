@@ -3,6 +3,16 @@
 All notable changes to `pants-pyrefly` are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **The default pinned Pyrefly is now 1.5.2** (was 1.5.1); 1.5.1 stays pinned. Pyrefly 1.5.1's
+  executables were built without profile-guided optimization and BOLT, and upstream measured them
+  type checking 10–20% slower than 1.5.0 on Linux; 1.5.2 restores the optimized builds. It also
+  fixes two false positives new in 1.5.0: `missing-attribute` when accessing an attribute of a
+  `functools.cached_property` through its class (such as `Base.foo.func(self)`), and
+  `missing-argument` on a partial pydantic `Model.model_construct(...)` call (see the
+  [Pyrefly 1.5.2 release notes](https://github.com/facebook/pyrefly/releases/tag/1.5.2)).
+
 ## 1.2.2 (2026-12-02)
 
 Makes Pyrefly 1.5.1 the default. No plugin code changes: the goals, `[pyrefly]` options, and
