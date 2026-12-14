@@ -5,13 +5,17 @@ All notable changes to `pants-pyrefly` are documented here. This project adheres
 
 ## Unreleased
 
-- **The default pinned Pyrefly is now 1.5.2** (was 1.5.1); 1.5.1 stays pinned. Pyrefly 1.5.1's
-  executables were built without profile-guided optimization and BOLT, and upstream measured them
-  type checking 10–20% slower than 1.5.0 on Linux; 1.5.2 restores the optimized builds. It also
-  fixes two false positives new in 1.5.0: `missing-attribute` when accessing an attribute of a
-  `functools.cached_property` through its class (such as `Base.foo.func(self)`), and
-  `missing-argument` on a partial pydantic `Model.model_construct(...)` call (see the
+- **The default pinned Pyrefly is now 1.5.3** (was 1.5.1); 1.5.1 and 1.5.2 stay pinned. Pyrefly
+  1.5.1's executables were built without profile-guided optimization and BOLT, and upstream
+  measured them type checking 10–20% slower than 1.5.0 on Linux; 1.5.2 restores the optimized
+  builds. It also fixes two false positives new in 1.5.0: `missing-attribute` when accessing an
+  attribute of a `functools.cached_property` through its class (such as `Base.foo.func(self)`),
+  and `missing-argument` on a partial pydantic `Model.model_construct(...)` call (see the
   [Pyrefly 1.5.2 release notes](https://github.com/facebook/pyrefly/releases/tag/1.5.2)).
+  Pyrefly 1.5.3 matches a baseline named in a Pyrefly config file relative to that config's
+  directory, including in single-config runs. `[pyrefly].baseline` is unaffected: the plugin passes
+  it as an explicit `--baseline`, which still applies to every checked file (see the
+  [Pyrefly 1.5.3 release notes](https://github.com/facebook/pyrefly/releases/tag/1.5.3)).
 
 ## 1.2.2 (2026-12-02)
 
